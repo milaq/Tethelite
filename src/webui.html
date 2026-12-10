@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tethelite SMS Gateway</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+:root{
+  --bg:#0b0b0c; --panel:#141416; --panel2:#1b1b1e; --line:#2a2a2e;
+  --fg:#e7e7e3; --dim:#8a8a86; --yellow:#ffd217; --red:#ff5d5d;
+  --green:#59d18a; --blue:#63b3ff; --radius:10px;
+}
+*{box-sizing:border-box}
+html{min-height:100%}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--fg);
+  min-height:100vh;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  font-size:14px; line-height:1.45;
+  background-image:radial-gradient(circle at 20% 0%,rgba(255,210,23,.06),transparent 40%),
+                   radial-gradient(circle at 100% 100%,rgba(99,179,255,.05),transparent 40%);
+  background-repeat:no-repeat;
+}
+a{color:var(--yellow);text-decoration:none}
+h1,h2,h3{margin:0;font-weight:700}
+button{
+  font-family:inherit;font-size:13px;cursor:pointer;
+  background:var(--panel2);color:var(--fg);border:1px solid var(--line);
+  padding:8px 13px;border-radius:8px;transition:.15s;
+}
+button:hover{border-color:var(--yellow);color:var(--yellow)}
+button.primary{background:var(--yellow);color:#131200;border-color:var(--yellow);font-weight:700}
+button.primary:hover{filter:brightness(1.08);color:#131200}
+button.danger{border-color:#5a2323;color:#ff9a9a}
+button.danger:hover{border-color:var(--red);color:var(--red)}
+button.small{padding:4px 9px;font-size:12px}
+input,select,textarea{
+  font-family:inherit;font-size:13px;width:100%;
+  background:#0f0f11;color:var(--fg);border:1px solid var(--line);
+  border-radius:7px;padding:8px 10px;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--yellow)}
+input:disabled,select:disabled,textarea:disabled,button:disabled{opacity:.45;cursor:not-allowed}
+textarea{resize:vertical;min-height:70px}
+label{display:block;font-size:12px;color:var(--dim);margin:0 0 4px}
+.field{margin-bottom:12px}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.row>.field{flex:1;min-width:180px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+.stack{display:grid;grid-template-columns:1fr}
+.secret-row{display:flex;gap:8px;align-items:center}
+.secret-row>input{flex:1;min-width:0}
+.secret-row>button{flex:0 0 auto}
+.secret-state{font-size:11px;color:var(--dim);font-weight:400;margin-left:6px}
+
+header{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:14px 22px;border-bottom:1px solid var(--line);
+  background:rgba(11,11,12,.92);backdrop-filter:blur(8px);
+}
+.logo{font-size:17px;letter-spacing:.5px;color:var(--yellow);font-weight:700}
+.logo span{color:var(--fg)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.hostname{
+  font-size:12px;color:var(--dim);min-width:0;max-width:220px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.hostname::before{content:"·";margin-right:10px}
+.hostname:empty{display:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.chip{
+  display:inline-flex;gap:6px;align-items:center;font-size:11px;
+  padding:4px 9px;border:1px solid var(--line);border-radius:999px;color:var(--dim);
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.bad{background:var(--red);box-shadow:0 0 8px var(--red)}
+.dot.warn{background:var(--yellow);box-shadow:0 0 8px var(--yellow)}
+
+nav{
+  display:flex;gap:4px;flex-wrap:wrap;padding:10px 22px;
+  border-bottom:1px solid var(--line);background:var(--bg);
+  position:sticky;top:57px;z-index:19;
+}
+nav button{background:transparent;border:1px solid transparent;color:var(--dim)}
+nav button.active{color:var(--yellow);border-color:var(--line);background:var(--panel)}
+nav button:hover{color:var(--yellow)}
+
+main{padding:22px;max-width:1120px;margin:0 auto}
+#tab-settings{max-width:720px;margin:0 auto}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin-bottom:18px;
+}
+.card>h2{font-size:15px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card>h2::before{content:"";width:4px;height:15px;background:var(--yellow);border-radius:2px}
+.card.danger-zone{border-color:#5a2323}
+.card.danger-zone>h2{color:#ff9a9a}
+.card.danger-zone>h2::before{background:var(--red)}
+.danger-zone ul{margin:0 0 12px 18px;padding:0;color:var(--dim);font-size:12px;line-height:1.65}
+.danger-zone li{margin-bottom:4px}
+.muted{color:var(--dim)}
+.mono{font-family:inherit}
+.hidden{display:none!important}
+.pill{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+.pill.ok{color:var(--green);border-color:#234a33}
+.pill.bad{color:var(--red);border-color:#5a2323}
+.pill.warn{color:var(--yellow);border-color:#554a17}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.6px}
+tr:last-child td{border-bottom:none}
+pre{
+  background:#0c0c0e;border:1px solid var(--line);border-radius:8px;
+  padding:12px;overflow:auto;max-height:calc(100vh - 280px);min-height:260px;
+  font-size:12px;color:#c8c8c2;
+}
+.notice{
+  padding:10px 13px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel2);margin-bottom:14px;font-size:13px;
+}
+.notice.err{border-color:#5a2323;color:#ff9a9a;background:#1a1010}
+.notice.ok{border-color:#234a33;color:#8ee6b0;background:#0f1a13}
+.toast{
+  position:fixed;top:121px;left:50%;transform:translateX(-50%);
+  z-index:60;max-width:min(560px,calc(100vw - 32px));
+  padding:10px 14px;border-radius:8px;border:1px solid var(--line);
+  background:var(--panel2);box-shadow:0 8px 24px rgba(0,0,0,.5);
+  font-size:13px;cursor:pointer;
+}
+.toast.err{border-color:#5a2323;color:#ff9a9a;background:#1a1010}
+.toast.ok{border-color:#234a33;color:#8ee6b0;background:#0f1a13}
+.sms-item{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;background:var(--panel2)}
+.sms-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.sms-from{color:var(--yellow);font-weight:700}
+.sms-text{white-space:pre-wrap;word-break:break-word}
+.tabs-inline{display:flex;gap:6px;margin-bottom:14px}
+.tabs-inline button.active{background:var(--yellow);color:#131200;border-color:var(--yellow)}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login{width:100%;max-width:400px}
+.login h1{color:var(--yellow);margin-bottom:6px;font-size:22px}
+.login p{margin:0 0 20px;color:var(--dim);font-size:13px}
+.rule{border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px;background:var(--panel2)}
+.rule-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:8px 14px;font-size:13px}
+.kv .k{color:var(--dim)}
+.kv span:last-child{overflow-wrap:anywhere}
+.inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.check{display:flex;align-items:center;gap:8px;color:var(--fg);font-size:13px}
+.check input{width:auto}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-wrap hidden">
+  <div class="login card">
+    <h1 id="loginTitle" class="logo">Tethelite<span>&nbsp;SMS Gateway</span></h1>
+    <p id="loginSub">Sign in to manage your gateway.</p>
+    <div id="loginNotice"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginUser">Username</label>
+        <input id="loginUser" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">Password</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="field hidden" id="loginPass2Wrap">
+        <label for="loginPass2">Confirm password</label>
+        <input id="loginPass2" type="password" autocomplete="new-password">
+      </div>
+      <button class="primary" style="width:100%" type="submit" id="loginBtn">Sign in</button>
+    </form>
+    <p style="margin-top:16px;margin-bottom:0;font-size:11px" id="loginVersion"></p>
+  </div>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="brand">
+      <div class="logo">Tethelite<span>&nbsp;SMS Gateway</span></div>
+      <span class="hostname" id="hdrHostname"></span>
+    </div>
+    <div class="chips">
+      <span class="chip"><span class="dot" id="chipSignalDot"></span><span id="chipSignal">—</span></span>
+      <span class="chip"><span class="dot" id="chipModemDot"></span><span id="chipModem">modem</span></span>
+      <span class="chip"><span class="dot" id="chipNetDot"></span><span id="chipNet">network</span></span>
+      <span class="chip" id="chipUser"></span>
+      <button id="logoutBtn">Log out</button>
+    </div>
+  </header>
+
+  <nav id="nav">
+    <button data-tab="dashboard" class="active">Dashboard</button>
+    <button data-tab="send">Send SMS</button>
+    <button data-tab="inbox">Inbox</button>
+    <button data-tab="forwarding" class="admin">Forwarding</button>
+    <button data-tab="users" class="admin">Users</button>
+    <button data-tab="apikeys">API Keys</button>
+    <button data-tab="account">Account</button>
+    <button data-tab="settings" class="admin">Settings</button>
+    <button data-tab="logs" class="admin">Logs</button>
+  </nav>
+
+  <main>
+    <!-- Dashboard -->
+    <section id="tab-dashboard">
+      <div id="dashNotice"></div>
+      <div class="card">
+        <h2>Status</h2>
+        <div class="kv" id="statusKv"><span class="k">Loading…</span><span></span></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h2>Modem</h2>
+          <div class="kv" id="modemKv"></div>
+          <div class="toolbar admin" style="margin-top:14px;margin-bottom:0">
+            <button id="modemReinitBtn">Restart modem</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Network</h2>
+          <div class="kv" id="netKv"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Quota</h2>
+        <div class="kv" id="quotaKv"></div>
+      </div>
+      <div class="card admin hidden">
+        <h2>Carrier billing</h2>
+        <div class="kv" id="billingKv"></div>
+      </div>
+    </section>
+
+    <!-- Send -->
+    <section id="tab-send" class="hidden">
+      <div class="card">
+        <h2>Send SMS</h2>
+        <div id="sendNotice"></div>
+        <div class="field">
+          <label for="sendTo">Recipient</label>
+          <input id="sendTo" placeholder="+15551234567 or 5551234567">
+        </div>
+        <div class="field">
+          <label for="sendText">Message <span class="muted" id="sendCount"></span></label>
+          <textarea id="sendText" rows="5" placeholder="Type your message…"></textarea>
+        </div>
+        <div class="toolbar" style="margin-bottom:0">
+          <button class="primary" id="sendBtn">Queue message</button>
+          <span class="spacer"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Last job</h2>
+        <div class="kv" id="jobKv"><span class="k">Nothing sent yet</span><span></span></div>
+      </div>
+    </section>
+
+    <!-- Inbox -->
+    <section id="tab-inbox" class="hidden">
+      <div class="card">
+        <h2>Received SMS <span class="pill" id="inboxCount"></span></h2>
+        <div class="toolbar">
+          <button id="inboxRefresh">Refresh</button>
+          <button class="danger admin" id="inboxClear">Delete all</button>
+        </div>
+        <div id="inboxList"><p class="muted">No messages.</p></div>
+      </div>
+    </section>
+
+    <!-- Forwarding -->
+    <section id="tab-forwarding" class="hidden">
+      <div class="card">
+        <h2>Forwarding settings</h2>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="fwDeleteAfter"> Delete received message after every matching rule succeeds</label>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="fwRetryEnabled"> Retry failed forwards</label>
+        </div>
+        <div class="row" id="fwRetryFields">
+          <div class="field">
+            <label>Retry failed forwards every (seconds)</label>
+            <input id="fwRetryInterval" type="number" min="30" max="3600" step="1" value="300">
+          </div>
+          <div class="field">
+            <label>Retry for up to (seconds)</label>
+            <input id="fwRetryWindow" type="number" min="31" max="86400" step="1" value="3600">
+          </div>
+        </div>
+        <div class="notice muted">Only rules that failed are retried; rules that already succeeded are never resent. The retry window must be longer than the interval. Pending retries are kept in RAM and end on reboot.</div>
+      </div>
+
+      <div class="card">
+        <h2>Forwarding rules</h2>
+        <div class="notice muted">Received messages can be forwarded by email or SMS. Email rules also use a subject template. Templates support <span class="mono">{from}</span>, <span class="mono">{text}</span>, <span class="mono">{time}</span> / <span class="mono">{ts}</span>, <span class="mono">{id}</span>, <span class="mono">{hostname}</span>. <span class="mono">{time}</span> is a readable UTC timestamp, <span class="mono">{ts}</span> is the raw ISO UTC form. Sender and text matching use case-insensitive literal substrings, not regular expressions.</div>
+        <div id="rulesList"></div>
+        <div class="toolbar">
+          <button id="addRuleBtn">+ Add rule</button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="primary" id="saveFwBtn">Save forwarding</button>
+        <button id="reloadFwBtn">Discard changes</button>
+      </div>
+      <div id="fwNotice"></div>
+    </section>
+
+    <!-- Users -->
+    <section id="tab-users" class="hidden">
+      <div class="card">
+        <h2>Users</h2>
+        <div id="usersNotice"></div>
+        <table id="usersTable">
+          <thead><tr><th>User</th><th>Role</th><th>Monthly quota</th><th>This month</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Add user</h2>
+        <div class="stack">
+          <div class="field"><label>Username</label><input id="newUserName"></div>
+          <div class="field"><label>Password</label><input id="newUserPass" type="password"></div>
+          <div class="field"><label>Role</label>
+            <select id="newUserRole"><option value="user">user</option><option value="admin">admin</option></select>
+          </div>
+          <div class="field"><label>Monthly quota (0 = unlimited)</label><input id="newUserQuota" type="number" min="0" value="0"></div>
+        </div>
+        <button class="primary" id="addUserBtn">Create user</button>
+      </div>
+    </section>
+
+    <!-- API keys -->
+    <section id="tab-apikeys" class="hidden">
+      <div class="card">
+        <h2>API keys</h2>
+        <div class="notice muted">Use with <span class="mono">Authorization: Bearer &lt;key&gt;</span> against <span class="mono">/api/send</span>, <span class="mono">/api/job</span> and <span class="mono">/api/status</span>. Keys cannot authenticate the web UI.</div>
+        <div id="keyNotice"></div>
+        <div id="newKeyBox" class="notice ok hidden"></div>
+        <table id="keysTable">
+          <thead><tr><th>ID</th><th>User</th><th>Created</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="toolbar" style="margin-top:14px;margin-bottom:0">
+          <button class="primary" id="createKeyBtn">Create key</button>
+        </div>
+        <div class="field hidden admin" id="keyUserWrap" style="margin-top:12px">
+          <label>Create for user</label><input id="keyUser" placeholder="username">
+        </div>
+      </div>
+    </section>
+
+    <!-- Account -->
+    <section id="tab-account" class="hidden">
+      <div class="card">
+        <h2>Change my password</h2>
+        <div id="pwNotice"></div>
+        <div class="stack">
+          <div class="field"><label>Current password</label><input id="pwOld" type="password" autocomplete="current-password"></div>
+          <div class="field"><label>New password</label><input id="pwNew" type="password" autocomplete="new-password"></div>
+        </div>
+        <button id="pwBtn">Update password</button>
+        <p class="muted" style="margin-top:10px">Changing it signs out this account's other sessions.</p>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="tab-settings" class="hidden">
+      <div id="settingsNotice"></div>
+
+      <div class="card">
+        <h2>Device</h2>
+        <div class="field"><label>Hostname</label><input id="cfgHostname"></div>
+      </div>
+
+      <div class="card">
+        <h2>Ethernet</h2>
+        <div class="field"><label class="check"><input type="checkbox" id="ethStatic"> Static IPv4</label></div>
+        <div class="stack" id="ethStaticFields">
+          <div class="field"><label>Address</label><input id="ethIp"></div>
+          <div class="field"><label>Netmask</label><input id="ethMask"></div>
+          <div class="field"><label>Gateway</label><input id="ethGw"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>WiFi</h2>
+        <div class="field"><label class="check"><input type="checkbox" id="wifiEnabled"> Enable WiFi fallback</label></div>
+        <div class="stack" id="wifiFields">
+          <div class="field"><label>SSID</label><input id="wifiSsid"></div>
+          <div class="field">
+            <label>Password <span class="secret-state" id="wifiPassState"></span></label>
+            <div class="secret-row">
+              <input id="wifiPass" type="password" autocomplete="new-password">
+              <button class="danger" id="wifiPassClear" type="button" disabled>Clear</button>
+            </div>
+          </div>
+          <div class="field"><label>Country code</label><input id="wifiCountry" placeholder="01 or US"></div>
+          <div class="field"><label class="check"><input type="checkbox" id="wifiStatic"> Static IPv4</label></div>
+          <div class="field"><label>Address</label><input id="wifiIp"></div>
+          <div class="field"><label>Netmask</label><input id="wifiMask"></div>
+          <div class="field"><label>Gateway</label><input id="wifiGw"></div>
+        </div>
+        <div class="toolbar" id="wifiTestRow" style="margin-bottom:0">
+          <button id="wifiTestBtn">Test connection</button>
+          <span id="wifiTestResult" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Time &amp; DNS</h2>
+        <div class="stack">
+          <div class="field">
+            <label class="check"><input type="checkbox" id="ntpManual"> Manual NTP servers</label>
+            <div class="muted" style="font-size:12px;margin-top:6px;margin-left:23px">
+              Leave unchecked to use DHCP-provided servers.
+            </div>
+          </div>
+          <div class="field"><label>NTP server 1</label><input id="ntp1" placeholder="pool.ntp.org"></div>
+          <div class="field"><label>NTP server 2</label><input id="ntp2"></div>
+          <div class="field">
+            <label class="check"><input type="checkbox" id="dnsManual"> Manual DNS servers</label>
+            <div class="muted" style="font-size:12px;margin-top:6px;margin-left:23px">
+              Leave unchecked to use DHCP-provided servers.
+            </div>
+          </div>
+          <div class="field"><label>DNS server 1</label><input id="dns1" placeholder="1.1.1.1"></div>
+          <div class="field"><label>DNS server 2</label><input id="dns2"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Modem &amp; SIM</h2>
+        <div class="stack">
+          <div class="field">
+            <label>Network mode</label>
+            <select id="modemNetMode">
+              <option value="2">Automatic</option>
+              <option value="13">2G only</option>
+              <option value="38">LTE only</option>
+            </select>
+            <div class="muted" style="font-size:12px;margin-top:6px">
+              Forcing a mode re-registers the modem and SMS may be unavailable briefly.
+              Modem support does not guarantee carrier coverage in that mode.
+            </div>
+          </div>
+          <div class="field"><label class="check"><input type="checkbox" id="smscAuto"> SMSC auto</label></div>
+          <div class="field"><label>SMSC number</label><input id="modemSmsc" placeholder="+15551234567"></div>
+          <div class="field">
+            <label>SIM PIN <span class="secret-state" id="modemPinState"></span></label>
+            <div class="secret-row">
+              <input id="modemPin" type="password" autocomplete="new-password">
+              <button class="danger" id="modemPinClear" type="button" disabled>Clear</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>Billing reset day (1–28, UTC)</label>
+            <input id="billingResetDay" type="number" min="1" max="28" value="1">
+            <div class="muted" style="font-size:12px;margin-top:6px">
+              Carrier billing period turns over at 00:00 UTC on this day each month.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Web server</h2>
+        <div class="field"><label class="check"><input type="checkbox" id="httpsApiHttp"> Allow API keys over plain HTTP</label></div>
+        <div class="field"><label class="check"><input type="checkbox" id="httpsEnabled"> Enable HTTPS</label></div>
+        <div id="httpsFields">
+          <div class="field"><label class="check"><input type="checkbox" id="httpsRedirect"> Redirect HTTP to HTTPS</label></div>
+          <div id="certStatus" class="kv" style="margin-bottom:14px"></div>
+          <div class="toolbar">
+            <button id="certGenBtn">Generate self-signed certificate</button>
+            <button id="certUploadBtn">Upload certificate (PEM)</button>
+            <input type="file" id="certFile" class="hidden" accept=".pem,.crt,.cer,.key,.txt">
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>SMTP (email forwarding)</h2>
+        <div class="field"><label class="check"><input type="checkbox" id="smtpEnabled"> Enable SMTP</label></div>
+        <div class="stack" id="smtpFields">
+          <div class="field"><label>Server</label><input id="smtpHost" placeholder="smtp.example.com"></div>
+          <div class="field"><label>Port</label><input id="smtpPort" type="number" min="1" max="65535"></div>
+          <div class="field"><label>Security</label>
+            <select id="smtpSecurity"><option value="starttls">STARTTLS</option><option value="tls">Implicit TLS</option><option value="none">None</option></select></div>
+          <div class="field"><label class="check"><input type="checkbox" id="smtpAuth"> Enable authentication</label></div>
+          <div class="field"><label>Username</label><input id="smtpUser"></div>
+          <div class="field">
+            <label>Password <span class="secret-state" id="smtpPassState"></span></label>
+            <div class="secret-row">
+              <input id="smtpPass" type="password" autocomplete="new-password">
+              <button class="danger" id="smtpPassClear" type="button" disabled>Clear</button>
+            </div>
+          </div>
+          <div class="field"><label>From address</label><input id="smtpFrom" placeholder="gateway@example.com"></div>
+          <div class="field"><label>EHLO name</label>
+            <select id="smtpEhloMode"><option value="auto">Auto (device hostname)</option><option value="custom">Custom</option></select></div>
+          <div class="field"><label>Custom EHLO</label><input id="smtpEhlo"></div>
+          <div class="field"><label>Certificate validation</label>
+            <select id="smtpCaMode"><option value="bundle">System CA bundle</option><option value="custom">Custom CA</option><option value="insecure">Insecure (skip verify)</option></select></div>
+        </div>
+        <div class="field"><label>Custom CA bundle (PEM)</label><textarea id="smtpCaPem" rows="4"></textarea></div>
+        <div class="toolbar" id="smtpTestRow" style="margin-bottom:0">
+          <input id="smtpTestTo" placeholder="test@example.com" style="max-width:260px">
+          <button id="smtpTestBtn">Send test email</button>
+          <span id="smtpTestResult" class="muted"></span>
+        </div>
+      </div>
+
+      <div class="toolbar" style="margin-bottom:40px">
+        <button class="primary" id="saveCfgBtn">Save all settings</button>
+        <button id="reloadCfgBtn">Discard changes</button>
+      </div>
+
+      <div class="card">
+        <h2>Maintenance</h2>
+        <p class="muted" style="margin-bottom:12px">
+          Restart the gateway without changing any settings. Saved configuration
+          takes effect immediately and does not require a reboot.
+        </p>
+        <div class="toolbar" style="margin-bottom:0">
+          <button id="rebootBtn">Reboot gateway</button>
+        </div>
+      </div>
+
+      <div class="card danger-zone">
+        <h2>Danger zone</h2>
+        <p class="muted" style="margin-bottom:12px">
+          Factory reset permanently erases all stored data and reboots the gateway
+          into first-run setup. After reboot the gateway uses DHCP on Ethernet;
+          WiFi stays off until you configure it again. The hostname also returns
+          to its MAC-based default and the IP address may change.
+        </p>
+        <ul>
+          <li>Device, Ethernet, WiFi, NTP/DNS, modem/SIM, SMTP, HTTPS and forwarding settings</li>
+          <li>All user accounts, password hashes, roles and quotas</li>
+          <li>All API keys</li>
+          <li>The HTTPS certificate and private key</li>
+          <li>All stored inbox messages</li>
+          <li>WiFi and SMTP passwords, as well as the stored SIM PIN</li>
+        </ul>
+        <p class="muted" style="margin-bottom:12px">
+          If your SIM requires a PIN, it will stay locked until you enter the PIN
+          again. The new HTTPS certificate will also trigger a fresh browser warning.
+        </p>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="factoryAck">
+            I understand that all settings, accounts, API keys, certificates, messages
+            and stored secrets will be permanently erased. The gateway will reboot using
+            DHCP on Ethernet, with WiFi off.
+          </label>
+        </div>
+        <div class="toolbar" style="margin-bottom:0">
+          <button class="danger" id="factoryResetBtn" disabled>Factory reset</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Logs -->
+    <section id="tab-logs" class="hidden">
+      <div class="card">
+        <h2>Logs</h2>
+        <div class="toolbar">
+          <button id="logsRefresh">Refresh</button>
+          <label class="check"><input type="checkbox" id="logsAuto" checked> Auto refresh</label>
+        </div>
+        <pre id="logBox">Loading…</pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+const S = { csrf:"", user:"", role:"", admin:false, setup:false, cfg:null, cfgloaded:false, job:null, certPresent:false, modem:null, inboxRev:null, inboxBusy:false, inboxPending:false };
+
+const $ = (id)=>document.getElementById(id);
+const el = (tag, props={}, kids=[])=>{
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(props)){
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k === "html") n.innerHTML = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== undefined && v !== null) n.setAttribute(k, v);
+  }
+  for (const kid of [].concat(kids)) {
+    if (kid == null) continue;
+    n.appendChild(typeof kid === "string" ? document.createTextNode(kid) : kid);
+  }
+  return n;
+};
+const esc = (s)=>String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* Every user-facing timestamp is rendered in the browser's timezone; the API
+ * and stored data stay UTC.  fmtDate takes a Date, fmtLocal epoch seconds. */
+function fmtDate(d){
+  return (d instanceof Date && !isNaN(d)) ? d.toLocaleString() : "—";
+}
+function fmtLocal(sec){
+  return sec ? fmtDate(new Date(Number(sec) * 1000)) : "—";
+}
+/* The inbox timestamp is the SMSC time as an ISO string; fall back to the
+ * device receive time when it is missing or malformed. */
+function fmtSmsTs(m){
+  let d = m.ts ? new Date(m.ts) : null;
+  if (!d || isNaN(d)) d = new Date((Number(m.received)||0) * 1000);
+  return fmtDate(d);
+}
+
+let sToastTimer = 0;
+
+function hideToast(){
+  const t = $("toast");
+  if (!t) return;
+  clearTimeout(sToastTimer);
+  sToastTimer = 0;
+  t.classList.add("hidden");
+  t.textContent = "";
+}
+
+function showToast(msg, kind){
+  const t = $("toast");
+  if (!t) return;
+  clearTimeout(sToastTimer);
+  sToastTimer = 0;
+  if (!msg){ hideToast(); return; }
+  t.textContent = msg;
+  t.className = "toast " + (kind || "");
+  sToastTimer = setTimeout(hideToast, kind === "err" ? 6000 : 4000);
+}
+
+function notice(node, msg, kind){
+  if (typeof node === "string") node = $(node);
+  /* Login errors stay inside the login card; everything else is a floating
+   * toast so it is visible even when the page is scrolled down. */
+  if (node && node.id === "loginNotice"){
+    if (!msg){ node.innerHTML=""; node.classList.add("hidden"); return; }
+    node.classList.remove("hidden");
+    node.innerHTML = `<div class="notice ${kind||""}">${esc(msg)}</div>`;
+    return;
+  }
+  showToast(msg, kind);
+}
+$("toast").addEventListener("click", hideToast);
+
+/* Drop back to the login screen when the server no longer recognises the
+ * session (device rebooted, factory reset, or logged out elsewhere). */
+function returnToLogin(msg){
+  if (!$("loginScreen").classList.contains("hidden")) return;
+  hideToast();
+  clearInterval(S.jobTimer);
+  S.jobTimer = null;
+  S.user = null; S.role = null; S.admin = false; S.csrf = null;
+  $("app").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+  $("loginSub").textContent = S.setup
+    ? "First-run setup — create the first administrator account."
+    : "Sign in to manage your gateway.";
+  notice("loginNotice", msg, "err");
+}
+
+async function api(method, path, body){
+  const opts = { method, headers:{}, credentials:"same-origin" };
+  if (body !== undefined){
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  if (method !== "GET" && S.csrf) opts.headers["X-CSRF-Token"] = S.csrf;
+  let res;
+  try { res = await fetch(path, opts); }
+  catch(e){ throw new Error("network error"); }
+  const txt = await res.text();
+  let data = null;
+  try { data = txt ? JSON.parse(txt) : null; } catch(e){ data = { message: txt }; }
+  if (!res.ok){
+    const msg = (data && (data.message || data.error)) || ("HTTP " + res.status);
+    const err = new Error(msg); err.status = res.status; err.data = data;
+    /* Sessions live in RAM, so a reboot (or factory reset) invalidates this
+     * page's cookie.  Without this the poll timers keep failing silently and
+     * the UI shows the previous boot's state indefinitely. */
+    if (res.status === 401 && path !== "/api/login" && path !== "/api/setup" &&
+        path !== "/api/auth/state" && path !== "/api/logout"){
+      returnToLogin("Session expired — sign in again.");
+    }
+    throw err;
+  }
+  return data;
+}
+
+/* -------------------------------- boot ---------------------------------- */
+
+async function boot(){
+  let st;
+  try { st = await api("GET", "/api/auth/state"); }
+  catch(e){
+    $("loginScreen").classList.remove("hidden");
+    notice("loginNotice", "Cannot reach gateway: " + e.message, "err");
+    return;
+  }
+  $("loginVersion").textContent = (st.hostname ? st.hostname + " · " : "") + "v" + (st.version||"");
+  S.setup = !!st.setup;
+
+  if (!st.authenticated){
+    $("loginScreen").classList.remove("hidden");
+    $("loginSub").textContent = S.setup
+      ? "First-run setup — create the first administrator account."
+      : "Sign in to manage your gateway.";
+    $("loginPass2Wrap").classList.toggle("hidden", !S.setup);
+    $("loginPass").setAttribute("autocomplete", S.setup ? "new-password" : "current-password");
+    $("loginPass2").required = S.setup;
+    $("loginBtn").textContent = S.setup ? "Create admin & sign in" : "Sign in";
+    return;
+  }
+
+  S.user = st.user; S.role = st.role; S.csrf = st.csrf; S.admin = st.role === "admin";
+  $("loginScreen").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("chipUser").textContent = S.user || "";
+  document.querySelectorAll(".admin").forEach(n=>n.classList.toggle("hidden", !S.admin));
+  if (!S.admin) switchTab("dashboard");
+  await refreshStatus();
+  await refreshInbox();
+  await loadKeys();
+  if (S.admin) await loadConfig();
+  setInterval(refreshStatus, 5000);
+  setInterval(()=>{
+    if (!$("tab-logs").classList.contains("hidden") && $("logsAuto").checked) refreshLogs();
+  }, 5000);
+}
+
+$("loginForm").addEventListener("submit", async (ev)=>{
+  ev.preventDefault();
+  const user = $("loginUser").value.trim();
+  const pass = $("loginPass").value;
+  const btn = $("loginBtn");
+  const label = S.setup ? "Create admin & sign in" : "Sign in";
+  btn.disabled = true;
+  btn.textContent = S.setup ? "Creating…" : "Signing in…";
+  try{
+    let r;
+    if (S.setup){
+      if (pass !== $("loginPass2").value) throw new Error("passwords do not match");
+      if (pass.length < 8) throw new Error("password must be at least 8 characters");
+      r = await api("POST", "/api/setup", {username:user, password:pass});
+    } else {
+      r = await api("POST", "/api/login", {username:user, password:pass});
+    }
+    S.user=r.user; S.role=r.role; S.csrf=r.csrf; S.admin=r.role==="admin";
+    location.reload();
+  }catch(e){
+    notice("loginNotice", e.message, "err");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = label;
+  }
+});
+
+$("logoutBtn").addEventListener("click", async ()=>{
+  try { await api("POST", "/api/logout"); } catch(e){}
+  location.reload();
+});
+
+/* -------------------------------- tabs ---------------------------------- */
+
+function switchTab(name){
+  hideToast();
+  /* Re-opening a settings-like tab loads the saved config, so unsaved edits
+   * (including rule removals) never leak across navigation.  Clicking the
+   * already-active tab does not discard anything. */
+  const wasHidden = $("tab-"+name).classList.contains("hidden");
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
+  document.querySelectorAll("main > section").forEach(s=>s.classList.toggle("hidden", s.id !== "tab-"+name));
+  if (name === "inbox") refreshInbox();
+  if (name === "logs") refreshLogs();
+  if (name === "apikeys") loadKeys();
+  if (name === "users" && S.admin) loadUsers();
+  if ((name === "settings" || name === "forwarding") && S.admin && wasHidden) loadConfig();
+}
+document.querySelectorAll("nav button").forEach(b=>{
+  b.addEventListener("click", ()=>switchTab(b.dataset.tab));
+});
+
+/* ------------------------------- status --------------------------------- */
+
+function putKv(node, rows){
+  node.innerHTML = "";
+  for (const [k,v] of rows){
+    node.appendChild(el("span",{class:"k",text:k}));
+    const val = el("span");
+    if (v && typeof v === "object" && v.html) val.innerHTML = v.html;
+    else val.textContent = v == null ? "" : String(v);
+    node.appendChild(val);
+  }
+}
+
+function dot(state){ return `<span class="dot ${state}"></span>`; }
+
+function fmtUptime(sec){
+  sec = Math.max(0, Math.floor(Number(sec)||0));
+  const d = Math.floor(sec/86400), h = Math.floor((sec%86400)/3600);
+  const m = Math.floor((sec%3600)/60), s = sec%60;
+  if (d) return d+"d "+h+"h";
+  if (h) return h+"h "+m+"m";
+  if (m) return m+"m "+s+"s";
+  return s+"s";
+}
+
+async function refreshStatus(){
+  let st;
+  try { st = await api("GET", "/api/status"); } catch(e){ return; }
+  const m = st.modem || {}, n = st.net || {}, t = st.time || {}, q = st.quota || {};
+  S.modem = m;
+  updateNetModeOptions();
+  const netPath = n.path || "none";
+  const curIp = n.ethIp ? n.ethIpAddress : (n.wifiIp ? n.wifiIpAddress : "");
+  /* The modem is only healthy for an SMS gateway when it is ready, supports
+   * SMS and has a usable SIM.  Use the API booleans rather than matching the
+   * (lowercase) state strings so this cannot drift again. */
+  const modemReady = !!m.ready;               /* ready or no-sms */
+  /* smsSupportChecked/simStateChecked are false while the modem boots, so
+   * show a dash rather than a misleading "unsupported"/"not ready". */
+  const smsSupportChecked = !!m.smsSupportChecked;
+  const simStateChecked = !!m.simStateChecked;
+  const smsOk = m.smsSupported !== false;     /* missing => assume supported */
+  const simReady = !!m.simReady;
+  const simLock = m.simLock || "";
+  const simLocked = simLock === "pin" || simLock === "puk";
+  const modemOk = modemReady && smsSupportChecked && smsOk && simStateChecked && simReady;
+  $("chipModemDot").className = "dot " + (
+    modemOk ? "ok" :
+    (!modemReady ? (m.state === "booting" ? "warn" : "bad") : "warn"));
+  if (!modemReady) {
+    $("chipModem").textContent = "modem " + (m.state || "?");
+  } else if (simLocked) {
+    $("chipModem").textContent = "sim locked";
+  } else if (!smsOk || !simReady) {
+    const parts = [];
+    if (!smsOk) parts.push("no sms support");
+    if (!simReady) parts.push("no sim");
+    $("chipModem").textContent = parts.join(", ");
+  } else {
+    $("chipModem").textContent = "modem ready";
+  }
+  $("chipNetDot").className = "dot " + (netPath !== "none" ? "ok" : "bad");
+  $("chipNet").textContent = (netPath !== "none" ? netPath : "no net") + (curIp ? " " + curIp : "");
+
+  /* Signal chip: the label is the active technology, the dot its quality. */
+  const radio = m.radio || "";
+  const sigBars = Number.isFinite(m.signalBars) ? m.signalBars : 0;
+  const rssiKnown = m.rssi != null && m.rssi !== 99;
+  let sigDot = "";
+  let sigLabel = "—";
+  let sigTitle = "";
+  if (!modemReady || radio === "none" || !m.operator ||
+      (radio !== "lte" && radio !== "2g" && radio !== "3g")) {
+    sigDot = "bad";
+    sigLabel = "no service";
+    sigTitle = "no service";
+  } else {
+    sigDot = (!rssiKnown || sigBars <= 0) ? "bad" : sigBars <= 2 ? "warn" : "ok";
+    sigLabel = radio === "lte" ? "LTE" : radio === "2g" ? "2G" : "3G";
+    sigTitle = "signal " + sigBars + "/5" + (rssiKnown ? " (rssi " + m.rssi + ")" : "");
+  }
+  $("chipSignalDot").className = "dot" + (sigDot ? " " + sigDot : "");
+  $("chipSignal").textContent = sigLabel;
+  $("chipSignal").parentNode.title = sigTitle;
+
+  /* Gateway identity next to the brand, truncated by CSS if it is long. */
+  $("hdrHostname").textContent = st.hostname || "";
+  $("hdrHostname").title = st.hostname || "";
+
+  const heapPct = (free, total) => total ? Math.round(free * 100 / total) : 0;
+  const statusRows = [
+    ["Hostname", st.hostname || ""],
+    ["Firmware", st.version || ""],
+    ["Uptime", fmtUptime(st.uptimeSeconds)],
+    ...(st.heap ? [["Memory",
+      "internal " + heapPct(st.heap.internalFree, st.heap.internalTotal) +
+      "% free, PSRAM " + heapPct(st.heap.spiramFree, st.heap.spiramTotal) + "% free"]] : []),
+    ["Clock", t.synced ? "synced " + fmtLocal(t.epoch) : "unsynced"],
+    ["HTTPS", st.httpsActive
+      ? "active" + (st.httpsRedirect ? " (with HTTP redirect)" : "")
+      : (st.httpsEnabled ? "enabled, not started" : "disabled")],
+    ["Inbox", (st.inboxCount||0) + " stored"],
+    ["Forwarding", st.forwarding ? ((st.forwarding.enabled||0)+" of "+(st.forwarding.rules||0)+" rules enabled") : ""],
+  ];
+  if (st.clients) {
+    statusRows.push(["Clients", "HTTP " + Math.max(0, st.clients.http || 0) +
+                               ", HTTPS " + Math.max(0, st.clients.https || 0)]);
+  }
+  putKv($("statusKv"), statusRows);
+  const modemSignal = !modemReady ? "—"
+    : (m.rssi == null || m.rssi === 99) ? "no signal"
+    : (m.signalBars + "/5 (rssi " + m.rssi + ")");
+  const modemOperator = !modemReady ? "—" : (m.operator || "—");
+  const simRow = !simStateChecked ? "—"
+    : simLocked ? "locked (" + simLock.toUpperCase() + ")"
+    : simReady ? "ready"
+    : (m.simRecoveryStopped ? "not ready (manual modem restart required)" : "not ready");
+  const modeList = (twoG, lte) => {
+    const p = []; if (twoG) p.push("2G"); if (lte) p.push("LTE"); return p.join(", ");
+  };
+  const networkTypeLabel = (r, band) => {
+    const base = r === "lte" ? "LTE" : r === "2g" ? "2G" : r === "3g" ? "3G"
+      : r === "none" ? "no service" : "—";
+    const withBand = band && (r === "lte" || r === "2g" || r === "3g");
+    return withBand ? base + " (" + band + ")" : base;
+  };
+  const supportedLabel = !m.supportsChecked ? "—"
+    : (modeList(m.supports2g, m.supportsLte) || "none");
+  const enabledLabel = !m.networkModeChecked ? "—"
+    : m.networkMode === 13 ? "2G"
+    : m.networkMode === 38 ? "LTE"
+    : m.networkMode === 2
+      ? (m.supportsChecked ? (modeList(m.supports2g, m.supportsLte) || "none") : "—")
+      : "—";
+  const modemRows = [
+    ["State", m.state || "?"],
+    ["SMS", !smsSupportChecked ? "—" : (smsOk ? "supported" : "not supported")],
+    ["Signal", modemSignal],
+    ["Operator", modemOperator],
+    ["Network type", networkTypeLabel(m.radio, m.band)],
+  ];
+  if (S.admin) {
+    modemRows.push(["Supported modes", supportedLabel], ["Enabled modes", enabledLabel]);
+  }
+  modemRows.push(["SIM", simRow], ["Number", m.ownNumber || "—"]);
+  if (S.admin) {
+    modemRows.push(["IMEI", m.imei || "—"], ["SMSC", m.smsc || "—"]);
+  }
+  putKv($("modemKv"), modemRows);
+  putKv($("netKv"), [
+    ["Active path", netPath],
+    ["Ethernet", n.ethIp ? "active" : (n.ethLink ? "link up, no IP" : "down")],
+    ["WiFi", n.wifiIp ? "active" : (n.wifiConnected ? "connecting" : (n.wifiEnabled ? "enabled, idle" : "disabled"))],
+    ["Address", curIp || "—"],
+    ["Netmask", n.netmask || "—"],
+    ["Gateway", n.gateway || "—"],
+    ["DNS", [n.dns1, n.dns2].filter(Boolean).join(", ") || "—"],
+    ["NTP", (t.servers || "").trim() || "—"],
+  ]);
+  putKv($("quotaKv"), [
+    ["Limit", q.limit ? (q.limit + " / month") : "unlimited"],
+    ["Used", (q.used||0) + " this month"],
+    ["Remaining", q.limit ? Math.max(0, q.limit - (q.used||0)) : "unlimited"],
+  ]);
+  if (st.billing) {
+    const b = st.billing;
+    const used = Number(b.used) || 0;
+    putKv($("billingKv"), [
+      ["Sent this period", used + " SMS part" + (used === 1 ? "" : "s")],
+      ["Period", (b.period && b.period !== "0000-00") ? b.period : "—"],
+      ["Resets", b.nextReset ? fmtLocal(b.nextReset) : "—"],
+    ]);
+  }
+
+  /* The inbox response can be large, so do not poll it independently.  This
+   * 5 s status poll carries a cheap revision that changes on every inbox
+   * mutation; only then is the full /api/inbox fetched.  Count alone would
+   * miss a full inbox evicting the oldest message and forward-state changes. */
+  const inboxRev = (st.inboxRev != null) ? st.inboxRev : (st.inboxCount || 0);
+  if (!$("tab-inbox").classList.contains("hidden") && inboxRev !== S.inboxRev) {
+    refreshInbox();
+  }
+}
+
+$("modemReinitBtn").addEventListener("click", async ()=>{
+  if (!confirm("Restart the modem now? SMS sending will be unavailable for a short time.")) return;
+  try{
+    await api("POST", "/api/modem/reinit");
+    notice("dashNotice", "Modem restart requested.", "ok");
+  }catch(e){ notice("dashNotice", e.message, "err"); }
+});
+
+/* --------------------------------- send --------------------------------- */
+
+$("sendText").addEventListener("input", ()=>{
+  const l = $("sendText").value.length;
+  $("sendCount").textContent = l ? `(${l} chars)` : "";
+});
+
+$("sendBtn").addEventListener("click", async ()=>{
+  const to = $("sendTo").value.trim();
+  const text = $("sendText").value;
+  if (!to || !text){ notice("sendNotice", "Recipient and message are required.", "err"); return; }
+  $("sendBtn").disabled = true;
+  try{
+    const body = { to, text };
+    const r = await api("POST", "/api/send", body);
+    notice("sendNotice", "Queued as job " + r.id, "ok");
+    $("sendText").value = ""; $("sendCount").textContent = "";
+    trackJob(r.id);
+  }catch(e){
+    notice("sendNotice", e.message, "err");
+  }finally{ $("sendBtn").disabled = false; }
+});
+
+function trackJob(id){
+  S.job = id;
+  putKv($("jobKv"), [["Job", id],["State","QUEUED"],["Updated","just now"]]);
+  clearInterval(S.jobTimer);
+  S.jobTimer = setInterval(async ()=>{
+    try{
+      const j = await api("GET", "/api/job?id=" + encodeURIComponent(id));
+      putKv($("jobKv"), [
+        ["Job", j.id],["To", j.to],["State", j.state],
+        ["Parts", j.parts],["Error", j.error || "—"],
+        ["Updated", fmtLocal(j.updated)],
+      ]);
+      if (j.state !== "QUEUED" && j.state !== "SENDING") clearInterval(S.jobTimer);
+    }catch(e){
+      clearInterval(S.jobTimer);
+      putKv($("jobKv"), [["Job", id],["State","expired or unknown"]]);
+    }
+  }, 1500);
+}
+
+/* -------------------------------- inbox --------------------------------- */
+
+/* Rows are keyed by message id and reused across refreshes.  Rebuilding the
+ * whole list on every revision change discarded scroll position (the page
+ * collapsed, so the browser clamped it) and keyboard focus, and made every
+ * refresh allocate a fresh set of elements. */
+let inboxRows = new Map();
+
+function makeInboxRow(){
+  const item = el("div",{class:"sms-item"});
+  const head = el("div",{class:"sms-head"});
+  const from = el("span",{class:"sms-from"});
+  const badge = el("span",{class:"pill"});
+  badge.hidden = true;
+  const ts = el("span",{class:"muted"});
+  const del = el("button",{class:"small danger",text:"Delete"});
+  del.hidden = true;
+  head.appendChild(from);
+  head.appendChild(badge);
+  head.appendChild(el("span",{class:"spacer"}));
+  head.appendChild(ts);
+  head.appendChild(del);
+  item.appendChild(head);
+  const text = el("div",{class:"sms-text"});
+  item.appendChild(text);
+  item._ui = {from, badge, ts, del, text, fromText:null, when:null, body:null, badgeKey:""};
+  return item;
+}
+
+function updateInboxRow(item, m){
+  const u = item._ui;
+  if (u.fromText !== m.from){ u.from.textContent = m.from; u.fromText = m.from; }
+  const when = fmtSmsTs(m);
+  if (u.when !== when){ u.ts.textContent = when; u.when = when; }
+  const body = (m.text == null) ? "" : m.text;
+  if (u.body !== body){ u.text.textContent = body; u.body = body; }
+  u.del.dataset.id = String(m.id);
+  u.del.hidden = !S.admin;
+
+  let badge = null;
+  if (m.retrying) badge = ["pill warn","forward retrying"];
+  else if (m.forward === 2) badge = ["pill ok","forwarded"];
+  else if (m.forward === 3) badge = ["pill bad","forward failed"];
+  else if (m.forward === 4) badge = ["pill warn","partial forward"];
+  const key = badge ? badge[0] + "|" + badge[1] : "";
+  if (u.badgeKey !== key){
+    u.badgeKey = key;
+    if (!badge){
+      u.badge.hidden = true;
+    } else {
+      u.badge.className = badge[0];
+      u.badge.textContent = badge[1];
+      u.badge.hidden = false;
+    }
+  }
+}
+
+/* Keep the message you are reading in place when the list changes above it.
+ * When the page is at the very top, leave scroll alone so a new message shows. */
+function inboxAnchor(){
+  if ($("tab-inbox").classList.contains("hidden") || window.scrollY <= 4) return null;
+  for (const item of $("inboxList").children){
+    if (!item.classList || !item.classList.contains("sms-item")) continue;
+    const r = item.getBoundingClientRect();
+    if (r.bottom > 0) return { id: item.dataset.id, top: r.top };
+  }
+  return null;
+}
+
+function inboxRestore(anchor){
+  if (!anchor) return;
+  for (const item of $("inboxList").children){
+    if (!item.classList || !item.classList.contains("sms-item")) continue;
+    if (item.dataset.id !== anchor.id) continue;
+    const d = item.getBoundingClientRect().top - anchor.top;
+    if (d) window.scrollBy(0, d);
+    return;
+  }
+}
+
+async function refreshInbox(){
+  /* Coalesce concurrent calls: /api/inbox can be large and building it twice
+   * at once would waste heap.  A call that arrives while one is in flight is
+   * re-run once the current one finishes, so explicit actions (delete, clear)
+   * never leave stale data on screen. */
+  if (S.inboxBusy){ S.inboxPending = true; return; }
+  S.inboxBusy = true;
+  let d = null;
+  try { d = await api("GET", "/api/inbox"); } catch(e){ d = null; }
+  S.inboxBusy = false;
+  if (d){
+    S.inboxRev = (d.rev != null) ? d.rev : (d.count || 0);
+    const n = d.count || 0;
+    $("inboxCount").textContent = n === 1 ? "1 message" : n + " messages";
+    const list = $("inboxList");
+    const anchor = inboxAnchor();
+    const rows = new Map();
+    const frag = document.createDocumentFragment();
+    for (const m of (d.messages || [])){
+      let item = inboxRows.get(m.id);
+      if (!item) item = makeInboxRow();
+      item.dataset.id = String(m.id);
+      updateInboxRow(item, m);
+      frag.appendChild(item);
+      rows.set(m.id, item);
+    }
+    if (!rows.size){
+      list.replaceChildren(el("p",{class:"muted",text:"No messages."}));
+    } else {
+      list.replaceChildren(frag);
+    }
+    inboxRows = rows;
+    inboxRestore(anchor);
+  }
+  if (S.inboxPending){ S.inboxPending = false; refreshInbox(); }
+}
+
+/* One delegated handler: rows are reused, so per-row listeners would leak. */
+$("inboxList").addEventListener("click", async (e)=>{
+  const btn = e.target.closest("button[data-id]");
+  if (!btn || btn.hidden) return;
+  try{
+    await api("POST","/api/inbox/action",{action:"delete", id:Number(btn.dataset.id)});
+    await refreshInbox();
+  }catch(err){ alert(err.message); }
+});
+
+$("inboxRefresh").addEventListener("click", refreshInbox);
+$("inboxClear").addEventListener("click", async ()=>{
+  if (!confirm("Delete every stored message?")) return;
+  try{ await api("POST","/api/inbox/action",{action:"clear"}); await refreshInbox(); }catch(e){ alert(e.message); }
+});
+
+/* ------------------------------- config --------------------------------- */
+
+function setVal(id,v){ $(id).value = v==null?"":v; }
+function setChk(id,v){ $(id).checked = !!v; }
+
+/* Disable network modes the modem reported as unsupported.  Until capability
+ * detection has finished every option stays selectable. */
+function updateNetModeOptions(){
+  const m = S.modem || {};
+  const checked = !!m.supportsChecked;
+  const sel = $("modemNetMode");
+  if (!sel) return;
+  [...sel.options].forEach(o=>{
+    const v = parseInt(o.value, 10);
+    const ok = !checked || v === 2 || (v === 13 ? !!m.supports2g : v === 38 ? !!m.supportsLte : true);
+    o.disabled = !ok;
+  });
+  /* If the saved value is unsupported, keep it visible but flag it. */
+  const cur = parseInt(sel.value, 10);
+  const curOk = !checked || cur === 2 || (cur === 13 ? !!m.supports2g : cur === 38 ? !!m.supportsLte : true);
+  sel.title = curOk ? "" : "This modem does not report support for the saved mode.";
+}
+
+/* Write-only secrets.  The server never returns the stored value, only a
+ * "set" boolean, so the field stays empty and sends a clear flag only when the
+ * user explicitly asks for it. */
+const SECRET_FIELDS = [
+  { input:"wifiPass", state:"wifiPassState", clear:"wifiPassClear", sel:c=>c.wifi, flag:"passwordSet", valueKey:"password", clearKey:"clearPassword" },
+  { input:"modemPin", state:"modemPinState", clear:"modemPinClear", sel:c=>c.modem, flag:"pinSet", valueKey:"pin", clearKey:"clearPin" },
+  { input:"smtpPass", state:"smtpPassState", clear:"smtpPassClear", sel:c=>c.smtp, flag:"passwordSet", valueKey:"password", clearKey:"clearPassword" },
+];
+const sSecretPending = {};
+
+function refreshSecret(s){
+  const inp = $(s.input), btn = $(s.clear), st = $(s.state);
+  if (!inp || !btn || !st) return;
+  const node = S.cfg ? s.sel(S.cfg) : null;
+  const stored = !!(node && node[s.flag]);
+  const pending = !!sSecretPending[s.input];
+  inp.placeholder = (stored && !pending) ? "leave blank to keep stored value" : "";
+  if (pending) st.textContent = "cleared on save";
+  else if (inp.value) st.textContent = "new value";
+  else st.textContent = stored ? "stored" : "not set";
+  btn.disabled = !(pending || stored || inp.value);
+}
+
+function resetSecrets(){
+  SECRET_FIELDS.forEach(s=>{
+    sSecretPending[s.input] = false;
+    $(s.input).value = "";
+    refreshSecret(s);
+  });
+}
+
+function applySecrets(c){
+  SECRET_FIELDS.forEach(s=>{
+    const node = s.sel(c);
+    if (!node) return;
+    const v = $(s.input).value;
+    if (sSecretPending[s.input]) node[s.clearKey] = true;
+    else if (v) node[s.valueKey] = v;
+  });
+}
+
+SECRET_FIELDS.forEach(s=>{
+  $(s.input).addEventListener("input", ()=>{
+    sSecretPending[s.input] = false;
+    refreshSecret(s);
+  });
+  $(s.clear).addEventListener("click", ()=>{
+    const node = S.cfg ? s.sel(S.cfg) : null;
+    $(s.input).value = "";
+    sSecretPending[s.input] = !!(node && node[s.flag]);
+    refreshSecret(s);
+  });
+});
+
+async function loadConfig(){
+  let c;
+  try {
+    c = await api("GET","/api/config");
+  } catch(e){
+    const onFw = !$("tab-forwarding").classList.contains("hidden");
+    notice(onFw ? "fwNotice" : "settingsNotice", e.message, "err");
+    return false;
+  }
+  S.cfg = c;
+  $("cfgHostname").value = c.hostname || "";
+  setChk("ethStatic", c.eth.static); setVal("ethIp", c.eth.ip); setVal("ethMask", c.eth.netmask); setVal("ethGw", c.eth.gateway);
+  setChk("wifiEnabled", c.wifi.enabled); setVal("wifiSsid", c.wifi.ssid);
+  setVal("wifiCountry", c.wifi.country); setChk("wifiStatic", c.wifi.static);
+  setVal("wifiIp", c.wifi.ip); setVal("wifiMask", c.wifi.netmask); setVal("wifiGw", c.wifi.gateway);
+  setChk("ntpManual", c.ntp.manual); setVal("ntp1", c.ntp.server1); setVal("ntp2", c.ntp.server2);
+  setChk("dnsManual", c.dns.manual); setVal("dns1", c.dns.server1); setVal("dns2", c.dns.server2);
+  setChk("smscAuto", c.modem.smscAuto); setVal("modemSmsc", c.modem.smsc);
+  setVal("billingResetDay", c.modem.billingResetDay);
+  setVal("modemNetMode", c.modem.networkMode);
+  updateNetModeOptions();
+  setChk("smtpEnabled", c.smtp.enabled); setVal("smtpHost", c.smtp.host); setVal("smtpPort", c.smtp.port);
+  setVal("smtpSecurity", c.smtp.security); setChk("smtpAuth", c.smtp.auth); setVal("smtpUser", c.smtp.user);
+  setVal("smtpFrom", c.smtp.from);
+  setVal("smtpEhloMode", c.smtp.ehloMode); setVal("smtpEhlo", c.smtp.ehlo);
+  setVal("smtpCaMode", c.smtp.caMode); setVal("smtpCaPem", c.smtp.caPem);
+  setChk("httpsEnabled", c.https.enabled); setChk("httpsRedirect", c.https.redirect);
+  setChk("httpsApiHttp", c.https.apikeyOverHttp);
+  setChk("fwDeleteAfter", c.forwarding.deleteAfter);
+  setChk("fwRetryEnabled", c.forwarding.retryEnabled);
+  setVal("fwRetryInterval", c.forwarding.retryIntervalSec);
+  setVal("fwRetryWindow", c.forwarding.retryWindowSec);
+  renderRules();
+  loadCertStatus();
+  resetSecrets();
+  syncFieldVisibility();
+  resetFactoryAck();
+  return true;
+}
+
+function resetFactoryAck(){
+  const ack = $("factoryAck"), btn = $("factoryResetBtn");
+  if (!ack || !btn) return;
+  ack.checked = false;
+  ack.disabled = false;
+  btn.disabled = true;
+  btn.textContent = "Factory reset";
+}
+
+function hideField(id, hidden){
+  const n = $(id);
+  if (!n) return;
+  (n.closest(".field") || n).classList.toggle("hidden", hidden);
+}
+function hideGroup(id, hidden){
+  const n = $(id);
+  if (n) n.classList.toggle("hidden", hidden);
+}
+
+function syncFieldVisibility(){
+  hideGroup("ethStaticFields", !$("ethStatic").checked);
+
+  const wifiOn = $("wifiEnabled").checked;
+  hideGroup("wifiFields", !wifiOn);
+  hideGroup("wifiTestRow", !wifiOn);
+  const wifiStatic = $("wifiStatic").checked;
+  ["wifiIp","wifiMask","wifiGw"].forEach(id=>hideField(id, !wifiStatic));
+
+  const ntpManual = $("ntpManual").checked;
+  hideField("ntp1", !ntpManual);
+  hideField("ntp2", !ntpManual);
+  const dnsManual = $("dnsManual").checked;
+  hideField("dns1", !dnsManual);
+  hideField("dns2", !dnsManual);
+
+  const smtpOn = $("smtpEnabled").checked;
+  hideGroup("smtpFields", !smtpOn);
+  hideGroup("smtpTestRow", !smtpOn);
+  hideField("smtpCaPem", !smtpOn || $("smtpCaMode").value !== "custom");
+  const smtpAuth = $("smtpAuth").checked;
+  hideField("smtpUser", !smtpAuth);
+  hideField("smtpPass", !smtpAuth);
+  hideField("smtpEhlo", $("smtpEhloMode").value !== "custom");
+
+  hideField("modemSmsc", $("smscAuto").checked);
+
+  const httpsOn = $("httpsEnabled").checked;
+  hideGroup("httpsFields", !httpsOn);
+
+  const retryOn = $("fwRetryEnabled").checked;
+  hideGroup("fwRetryFields", !retryOn);
+  $("fwRetryInterval").disabled = !retryOn;
+  $("fwRetryWindow").disabled = !retryOn;
+  clampRetryWindow();
+}
+
+/* The window must always exceed the interval. Keep the input minimum and
+ * value in step so the form cannot submit an invalid pair. */
+function clampRetryWindow(){
+  const i = parseInt($("fwRetryInterval").value, 10);
+  const w = $("fwRetryWindow");
+  if (!isFinite(i)) return;
+  const min = Math.max(31, i + 1);
+  w.min = String(min);
+  const cur = parseInt(w.value, 10);
+  if (!isFinite(cur) || cur < min) w.value = String(min);
+}
+
+["ethStatic","wifiStatic","wifiEnabled","ntpManual","dnsManual","smtpEnabled","smtpAuth","smtpEhloMode","smtpCaMode","smscAuto","httpsEnabled","fwRetryEnabled","fwRetryInterval","fwRetryWindow"].forEach(id=>{
+  $(id).addEventListener("change", syncFieldVisibility);
+});
+
+function collectForwarding(c){
+  clampRetryWindow();
+  c.forwarding.deleteAfter = $("fwDeleteAfter").checked;
+  c.forwarding.retryEnabled = $("fwRetryEnabled").checked;
+  c.forwarding.retryIntervalSec = parseInt($("fwRetryInterval").value || "300", 10);
+  c.forwarding.retryWindowSec = parseInt($("fwRetryWindow").value || "3600", 10);
+}
+
+function collectConfig(){
+  const c = S.cfg;
+  c.hostname = $("cfgHostname").value.trim();
+  c.eth.static = $("ethStatic").checked;
+  c.eth.ip = $("ethIp").value.trim(); c.eth.netmask = $("ethMask").value.trim(); c.eth.gateway = $("ethGw").value.trim();
+  c.wifi.enabled = $("wifiEnabled").checked;
+  c.wifi.ssid = $("wifiSsid").value.trim();
+  c.wifi.country = $("wifiCountry").value.trim();
+  c.wifi.static = $("wifiStatic").checked;
+  c.wifi.ip = $("wifiIp").value.trim(); c.wifi.netmask = $("wifiMask").value.trim(); c.wifi.gateway = $("wifiGw").value.trim();
+  c.ntp.manual = $("ntpManual").checked; c.ntp.server1 = $("ntp1").value.trim(); c.ntp.server2 = $("ntp2").value.trim();
+  c.dns.manual = $("dnsManual").checked; c.dns.server1 = $("dns1").value.trim(); c.dns.server2 = $("dns2").value.trim();
+  c.modem.smscAuto = $("smscAuto").checked; c.modem.smsc = $("modemSmsc").value.trim();
+  c.modem.billingResetDay = parseInt($("billingResetDay").value, 10) || 1;
+  c.modem.networkMode = parseInt($("modemNetMode").value, 10) || 2;
+  /* The PIN is always persisted when set; the Clear button is the only way
+   * to remove it.  rememberPin remains in the config for compatibility. */
+  c.modem.rememberPin = true;
+  c.smtp.enabled = $("smtpEnabled").checked; c.smtp.host = $("smtpHost").value.trim();
+  c.smtp.port = parseInt($("smtpPort").value||"587",10); c.smtp.security = $("smtpSecurity").value;
+  c.smtp.auth = $("smtpAuth").checked; c.smtp.user = $("smtpUser").value.trim();
+  c.smtp.from = $("smtpFrom").value.trim(); c.smtp.ehloMode = $("smtpEhloMode").value;
+  c.smtp.ehlo = $("smtpEhlo").value.trim(); c.smtp.caMode = $("smtpCaMode").value;
+  c.smtp.caPem = $("smtpCaPem").value;
+  c.https.enabled = $("httpsEnabled").checked; c.https.redirect = $("httpsRedirect").checked;
+  c.https.apikeyOverHttp = $("httpsApiHttp").checked;
+  collectForwarding(c);
+  applySecrets(c);
+  return c;
+}
+
+$("saveCfgBtn").addEventListener("click", async ()=>{
+  if (!S.cfg) return;
+  const prevMode = S.cfg.modem ? S.cfg.modem.networkMode : 2;
+  const c = collectConfig();
+  if (c.modem.networkMode !== prevMode && c.modem.networkMode !== 2 &&
+      !confirm("Switch the modem to " + (c.modem.networkMode === 13 ? "2G only" : "LTE only") +
+               "? SMS may be unavailable briefly while the modem re-registers.")) return;
+  $("saveCfgBtn").disabled = true;
+  try{
+    await api("PUT","/api/config", c);
+    notice("settingsNotice", "Settings saved. Network, modem and server are reconfiguring.", "ok");
+    S.cfg = null;
+    setTimeout(()=>{ loadConfig(); refreshStatus(); }, 1500);
+  }catch(e){
+    notice("settingsNotice", e.message, "err");
+  }finally{ $("saveCfgBtn").disabled = false; }
+});
+$("reloadCfgBtn").addEventListener("click", loadConfig);
+
+$("rebootBtn").addEventListener("click", async ()=>{
+  if (!confirm("Reboot the gateway? The web interface will be unavailable for about 30 seconds.")) return;
+  const btn = $("rebootBtn");
+  btn.disabled = true;
+  btn.textContent = "Rebooting…";
+  try{
+    await api("POST","/api/reboot",{});
+    notice("settingsNotice", "Rebooting. The gateway will be back shortly; reloading automatically.", "ok");
+    setTimeout(()=>location.reload(), 20000);
+  }catch(e){
+    notice("settingsNotice", e.message, "err");
+    btn.disabled = false;
+    btn.textContent = "Reboot gateway";
+  }
+});
+
+$("factoryAck").addEventListener("change", ()=>{
+  $("factoryResetBtn").disabled = !$("factoryAck").checked;
+});
+$("factoryResetBtn").addEventListener("click", async ()=>{
+  if (!$("factoryAck").checked) return;
+  if (!confirm("Permanently erase all settings, accounts, API keys, certificates, messages and secrets, then reboot into first-run setup?")) return;
+  const btn = $("factoryResetBtn"), ack = $("factoryAck");
+  btn.disabled = true;
+  ack.disabled = true;
+  btn.textContent = "Resetting…";
+  try{
+    await api("POST","/api/factory-reset",{confirm:"RESET"});
+    notice("settingsNotice", "Factory reset requested. The gateway is rebooting; reloading shortly.", "err");
+    setTimeout(()=>location.reload(), 12000);
+  }catch(e){
+    notice("settingsNotice", e.message, "err");
+    ack.disabled = false;
+    btn.disabled = !ack.checked;
+    btn.textContent = "Factory reset";
+  }
+});
+
+/* ------------------------------ forwarding ------------------------------- */
+
+function emptyRule(){
+  return { id:"", enabled:true, matchFrom:"", matchText:"", target:"email", address:"", subject:"", body:"" };
+}
+
+function renderRules(){
+  const box = $("rulesList");
+  box.innerHTML = "";
+  const rules = (S.cfg && S.cfg.forwarding && S.cfg.forwarding.rules) || [];
+  if (!rules.length){
+    box.appendChild(el("p",{class:"muted",text:"No forwarding rules yet."}));
+    return;
+  }
+  rules.forEach((r, idx)=>box.appendChild(ruleCard(r, idx)));
+}
+
+function ruleCard(r, idx){
+  const wrap = el("div",{class:"rule"});
+  const head = el("div",{class:"rule-head"});
+  head.appendChild(el("strong",{text:"Rule " + (idx+1)}));
+  const actions = el("div",{class:"inline"});
+  const en = el("label",{class:"check"});
+  const chk = el("input",{type:"checkbox"}); chk.checked = !!r.enabled;
+  chk.addEventListener("change", ()=>{ r.enabled = chk.checked; });
+  en.appendChild(chk); en.appendChild(document.createTextNode("Enabled"));
+  actions.appendChild(en);
+  const del = el("button",{class:"small danger",text:"Remove"});
+  del.addEventListener("click", ()=>{
+    S.cfg.forwarding.rules.splice(idx,1); renderRules();
+  });
+  actions.appendChild(del);
+  head.appendChild(actions);
+  wrap.appendChild(head);
+
+  const grid = el("div",{class:"stack"});
+  const f = (label, key, attrs={})=>{
+    const d = el("div",{class:"field"});
+    d.appendChild(el("label",{text:label}));
+    const inp = el("input", attrs);
+    inp.value = r[key] || "";
+    inp.addEventListener("input", ()=>{ r[key] = inp.value; });
+    d.appendChild(inp);
+    return d;
+  };
+  const tgt = el("div",{class:"field"});
+  tgt.appendChild(el("label",{text:"Target"}));
+  const sel = el("select");
+  sel.appendChild(el("option",{value:"email",text:"Email"}));
+  sel.appendChild(el("option",{value:"sms",text:"SMS"}));
+  sel.value = r.target || "email";
+  tgt.appendChild(sel);
+  grid.appendChild(tgt);
+  grid.appendChild(f("Match sender (number or substring; blank = any)","matchFrom",{placeholder:"+1555… or substring"}));
+  grid.appendChild(f("Match text (substring, not regex; blank = any)","matchText",{placeholder:"keyword or phrase"}));
+  const addrField = f(r.target==="sms"?"Destination number":"Destination email","address",{placeholder:r.target==="sms"?"phone number":"email address"});
+  const addrInput = addrField.querySelector("input");
+  const addrLabel = addrField.querySelector("label");
+  grid.appendChild(addrField);
+  const subjField = f("Subject template","subject",{placeholder:"SMS from {from}"});
+  grid.appendChild(subjField);
+  wrap.appendChild(grid);
+
+  const body = el("div",{class:"field"});
+  const bodyLabel = el("label");
+  const ta = el("textarea",{rows:"3"});
+  ta.value = r.body || "";
+  ta.addEventListener("input", ()=>{ r.body = ta.value; });
+  body.appendChild(bodyLabel);
+  body.appendChild(ta);
+  wrap.appendChild(body);
+
+  const syncTarget = ()=>{
+    const isSms = r.target === "sms";
+    subjField.classList.toggle("hidden", isSms);
+    addrLabel.textContent = isSms ? "Destination number" : "Destination email";
+    addrInput.placeholder = isSms ? "phone number" : "email address";
+    bodyLabel.textContent = isSms ? "Text template" : "Body template";
+    ta.placeholder = isSms ? "{from}: {text}" : "SMS from {from} at {time}:\n{text}";
+  };
+  sel.addEventListener("change", ()=>{ r.target = sel.value; syncTarget(); });
+  syncTarget();
+  return wrap;
+}
+
+$("addRuleBtn").addEventListener("click", ()=>{
+  if (!S.cfg) return;
+  if (!S.cfg.forwarding) S.cfg.forwarding = { rules:[], deleteAfter:false, retryEnabled:true, retryIntervalSec:300, retryWindowSec:3600 };
+  if (!S.cfg.forwarding.rules) S.cfg.forwarding.rules = [];
+  S.cfg.forwarding.rules.push(emptyRule());
+  renderRules();
+});
+
+$("saveFwBtn").addEventListener("click", async ()=>{
+  if (!S.cfg) return;
+  try{
+    collectForwarding(S.cfg);
+    await api("PUT","/api/config", S.cfg);
+    notice("fwNotice", "Forwarding settings and rules saved.", "ok");
+  }catch(e){ notice("fwNotice", e.message, "err"); }
+});
+
+$("reloadFwBtn").addEventListener("click", async ()=>{
+  if (await loadConfig()) notice("fwNotice", "Changes discarded.", "ok");
+});
+
+/* -------------------------------- users --------------------------------- */
+
+async function loadUsers(){
+  let d;
+  try { d = await api("GET","/api/users"); } catch(e){ notice("usersNotice", e.message, "err"); return; }
+  const tb = $("usersTable").querySelector("tbody");
+  tb.innerHTML = "";
+  for (const u of (d.users || [])){
+    const tr = el("tr");
+    tr.appendChild(el("td",{text:u.username}));
+    tr.appendChild(el("td",{text:u.role}));
+    tr.appendChild(el("td",{text:u.quotaLimit ? u.quotaLimit : "unlimited"}));
+    tr.appendChild(el("td",{text:(u.quotaUsed||0)}));
+    const td = el("td");
+    const ed = el("button",{class:"small",text:"Edit quota"});
+    ed.addEventListener("click", async ()=>{
+      const q = prompt("Monthly quota for " + u.username + " (0 = unlimited):", u.quotaLimit||0);
+      if (q === null) return;
+      try{
+        await api("PUT","/api/users",{username:u.username, quota:parseInt(q,10)||0});
+        loadUsers(); notice("usersNotice","Quota updated.","ok");
+      }catch(e){ notice("usersNotice",e.message,"err"); }
+    });
+    td.appendChild(ed);
+    if (u.username !== S.user){
+      const del = el("button",{class:"small danger",text:"Delete"});
+      del.style.marginLeft = "6px";
+      del.addEventListener("click", async ()=>{
+        if (!confirm("Delete user " + u.username + "?")) return;
+        try{ await api("POST","/api/users/delete",{username:u.username}); loadUsers(); }
+        catch(e){ notice("usersNotice",e.message,"err"); }
+      });
+      td.appendChild(del);
+    }
+    tr.appendChild(td);
+    tb.appendChild(tr);
+  }
+}
+
+$("addUserBtn").addEventListener("click", async ()=>{
+  const username = $("newUserName").value.trim();
+  const password = $("newUserPass").value;
+  const role = $("newUserRole").value;
+  const quota = parseInt($("newUserQuota").value||"0",10);
+  try{
+    await api("POST","/api/users",{username,password,role,quota});
+    $("newUserName").value=""; $("newUserPass").value=""; $("newUserQuota").value="0";
+    notice("usersNotice","User created.","ok"); loadUsers();
+  }catch(e){ notice("usersNotice",e.message,"err"); }
+});
+
+$("pwBtn").addEventListener("click", async ()=>{
+  try{
+    const r = await api("POST","/api/self/password",{oldPassword:$("pwOld").value,newPassword:$("pwNew").value});
+    S.csrf = r.csrf; $("pwOld").value=""; $("pwNew").value="";
+    notice("pwNotice","Password updated.","ok");
+  }catch(e){ notice("pwNotice",e.message,"err"); }
+});
+
+/* ------------------------------- api keys -------------------------------- */
+
+async function loadKeys(){
+  let d;
+  try { d = await api("GET","/api/apikeys"); } catch(e){ return; }
+  const tb = $("keysTable").querySelector("tbody");
+  tb.innerHTML = "";
+  if (!d.keys || !d.keys.length){
+    const tr = el("tr"); const td = el("td",{colspan:"6",class:"muted",text:"No API keys."});
+    tr.appendChild(td); tb.appendChild(tr);
+  }
+  for (const k of (d.keys || [])){
+    /* A disabled key stays visible but is dimmed; the Enable/Delete buttons
+     * keep their normal colour so they still read as clickable. */
+    const dim = k.enabled ? null : "muted";
+    const tr = el("tr");
+    tr.appendChild(el("td",{class:dim,text:k.id}));
+    tr.appendChild(el("td",{class:dim,text:k.user}));
+    tr.appendChild(el("td",{class:dim,text:k.created ? fmtLocal(k.created) : "—"}));
+    tr.appendChild(el("td",{class:dim,text:k.lastUsed ? fmtLocal(k.lastUsed) : "never"}));
+    tr.appendChild(el("td",{class:dim,text:k.enabled ? "active" : "disabled"}));
+    const td = el("td");
+    const tog = el("button",{class:"small",text:k.enabled?"Disable":"Enable"});
+    tog.addEventListener("click", async ()=>{
+      try{ await api("POST","/api/apikeys/toggle",{id:k.id,enabled:!k.enabled}); loadKeys(); }
+      catch(e){ notice("keyNotice",e.message,"err"); }
+    });
+    td.appendChild(tog);
+    const del = el("button",{class:"small danger",text:"Delete"});
+    del.style.marginLeft="6px";
+    del.addEventListener("click", async ()=>{
+      if (!confirm("Delete API key " + k.id + "?")) return;
+      try{ await api("POST","/api/apikeys/delete",{id:k.id}); loadKeys(); }
+      catch(e){ notice("keyNotice",e.message,"err"); }
+    });
+    td.appendChild(del);
+    tr.appendChild(td);
+    tb.appendChild(tr);
+  }
+}
+
+$("createKeyBtn").addEventListener("click", async ()=>{
+  try{
+    const body = {};
+    if (S.admin && $("keyUser").value.trim()) body.user = $("keyUser").value.trim();
+    const r = await api("POST","/api/apikeys", body);
+    const box = $("newKeyBox");
+    box.classList.remove("hidden");
+    box.innerHTML = `New key for <b>${esc(r.user)}</b> (copy it now, it is shown only once):<br><code style="word-break:break-all">${esc(r.key)}</code>`;
+    loadKeys();
+  }catch(e){ notice("keyNotice",e.message,"err"); }
+});
+
+/* ------------------------------ certificate ------------------------------ */
+
+async function loadCertStatus(){
+  let d;
+  try { d = await api("GET","/api/cert"); } catch(e){ return; }
+  S.certPresent = !!d.present;
+  putKv($("certStatus"), [
+    ["Certificate", d.present ? "present" : "none"],
+    ["HTTPS", d.httpsActive ? "listening on :443" : "not running"],
+    ["Subject", d.subject || "—"],
+    ["Issuer", d.issuer || "—"],
+    ["Valid until", d.notAfter || "—"],
+    ["SAN", d.san || "—"],
+  ]);
+}
+
+function splitPemBundle(text){
+  if (text.length > 24000) throw new Error("file is too large");
+  const certs = text.match(/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g);
+  if (!certs) throw new Error("file must contain a certificate PEM block");
+  const keyRe = /-----BEGIN ((?:RSA |EC |ENCRYPTED )?PRIVATE KEY)-----[\s\S]*?-----END \1-----/;
+  const key = text.match(keyRe);
+  if (!key) throw new Error("file must contain a private key PEM block");
+  if (key[1] === "ENCRYPTED PRIVATE KEY") throw new Error("encrypted private keys are not supported");
+  return { cert: certs.join("\n"), key: key[0] };
+}
+
+$("certGenBtn").addEventListener("click", async ()=>{
+  if (!confirm("Generate a new self-signed certificate? This replaces the currently stored certificate and restarts HTTPS.")) return;
+  try{ await api("POST","/api/cert",{action:"generate"}); notice("settingsNotice","Certificate generated.","ok"); loadCertStatus(); }
+  catch(e){ notice("settingsNotice",e.message,"err"); }
+});
+$("certUploadBtn").addEventListener("click", ()=> $("certFile").click());
+$("certFile").addEventListener("change", async ()=>{
+  const file = $("certFile").files[0];
+  $("certFile").value = "";
+  if (!file) return;
+  try{
+    const pem = splitPemBundle(await file.text());
+    if (S.certPresent && !confirm("Replace the currently stored certificate? HTTPS will restart.")) return;
+    await api("POST","/api/cert",{action:"upload",cert:pem.cert,key:pem.key});
+    notice("settingsNotice","Certificate uploaded.","ok"); loadCertStatus();
+  }catch(e){ notice("settingsNotice",e.message,"err"); }
+});
+
+/* ------------------------------ smtp / wifi ------------------------------ */
+
+$("smtpTestBtn").addEventListener("click", async ()=>{
+  const to = $("smtpTestTo").value.trim();
+  if (!to){ notice("settingsNotice","Enter a recipient for the test.","err"); return; }
+  try{
+    await api("POST","/api/smtp/test",{to});
+    $("smtpTestResult").textContent = "sending…";
+    const poll = setInterval(async ()=>{
+      try{
+        const r = await api("GET","/api/smtp/test");
+        if (r.running) return;
+        clearInterval(poll);
+        $("smtpTestResult").textContent = r.message || (r.ok ? "sent" : "failed");
+        $("smtpTestResult").style.color = r.ok ? "var(--green)" : "var(--red)";
+      }catch(e){ clearInterval(poll); $("smtpTestResult").textContent = e.message; }
+    }, 1500);
+  }catch(e){ notice("settingsNotice",e.message,"err"); }
+});
+
+$("wifiTestBtn").addEventListener("click", async ()=>{
+  try{
+    await api("POST","/api/wifi/test",{
+      ssid:$("wifiSsid").value.trim(),
+      password:$("wifiPass").value,
+      country:$("wifiCountry").value.trim()
+    });
+    $("wifiTestResult").textContent = "connecting…";
+    const poll = setInterval(async ()=>{
+      try{
+        const r = await api("GET","/api/wifi/test");
+        if (r.running) return;
+        clearInterval(poll);
+        $("wifiTestResult").textContent = r.message || (r.ok ? "connected, IP " + (r.ip||"") : "failed");
+        $("wifiTestResult").style.color = r.ok ? "var(--green)" : "var(--red)";
+      }catch(e){ clearInterval(poll); $("wifiTestResult").textContent = e.message; }
+    }, 1500);
+  }catch(e){ notice("settingsNotice",e.message,"err"); }
+});
+
+/* --------------------------------- logs --------------------------------- */
+
+async function refreshLogs(){
+  try{
+    const d = await api("GET","/api/logs");
+    const lines = (d.lines||[]).map(l=>{
+      if (typeof l === "string") return l;
+      return `[${l.t||""}] ${l.l||"I"} ${l.tag||""}: ${l.msg||l.message||""}`;
+    });
+    const box = $("logBox");
+    /* Follow new lines only when already at the bottom, so auto-refresh does
+     * not yank the view away while an older line is being read.  A hidden or
+     * not-yet-laid-out box counts as at the bottom. */
+    const atBottom = box.clientHeight === 0 ||
+                     box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+    box.textContent = lines.length ? lines.join("\n") : "No log lines.";
+    if (atBottom) box.scrollTop = box.scrollHeight;
+  }catch(e){ $("logBox").textContent = e.message; }
+}
+$("logsRefresh").addEventListener("click", refreshLogs);
+
+boot();
+</script>
+</body>
+</html>
