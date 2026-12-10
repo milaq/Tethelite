@@ -757,7 +757,9 @@ static void job_worker(void *arg)
         xSemaphoreGive(s_jobs_lock);
 
         if (result != ESP_OK && quota) {
-            auth_user_quota_refund(user, parts);
+            /* Refund only the parts the carrier did not accept: earlier parts
+             * of a multipart message may already have been delivered. */
+            auth_user_quota_refund(user, parts - sent_parts);
         }
         if (result == ESP_OK) {
             ALOGI(TAG, "Sent message to %s via job %s by %s (%d part(s))",
