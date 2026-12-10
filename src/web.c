@@ -804,9 +804,13 @@ static esp_err_t h_config_put(httpd_req_t *req)
     }
     store_unlock();
 
+    /* config_from_json() copies everything into tmp, so the parsed request is
+     * dead now.  Release it before store_replace_config() builds a second full
+     * config tree, so the two serializations never coexist in internal RAM. */
+    cJSON_Delete(root);
+
     if (!ok) {
         free(tmp);
-        cJSON_Delete(root);
         return send_error(req, 400, err);
     }
 
@@ -816,12 +820,10 @@ static esp_err_t h_config_put(httpd_req_t *req)
     if (se != ESP_OK) {
         ALOGE(TAG, "config save failed: %s", esp_err_to_name(se));
         free(tmp);
-        cJSON_Delete(root);
         return send_error(req, 500, "could not save settings");
     }
 
     free(tmp);
-    cJSON_Delete(root);
 
     cfg_apply_arg_t *arg = calloc(1, sizeof(*arg));
     if (arg) {
