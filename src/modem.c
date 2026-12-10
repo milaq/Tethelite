@@ -499,11 +499,17 @@ static void pump(at_req_t *req, uint32_t timeout_ms)
 
         if (s_expect_cmt) {
             s_expect_cmt = false;
-            req_append(req, line);
-            if (s_sms_cb) {
-                s_sms_cb(line, -1);
+            /* A PDU always starts with a hex digit.  If the line is not one,
+             * the +CMT: body was already consumed elsewhere (e.g. during
+             * wait_sms_done), so fall through and process it normally rather
+             * than swallowing a real command response. */
+            if (isxdigit((unsigned char)line[0])) {
+                req_append(req, line);
+                if (s_sms_cb) {
+                    s_sms_cb(line, -1);
+                }
+                continue;
             }
-            continue;
         }
 
         req_append(req, line);
@@ -607,12 +613,16 @@ static void drain_urcs(void)
         }
         if (s_expect_cmt) {
             s_expect_cmt = false;
-            if (s_sms_cb) {
-                s_sms_cb(line, -1);
+            /* Only a hex line is the expected stored PDU.  Anything else is a
+             * normal URC or response: process it instead of dropping it. */
+            if (isxdigit((unsigned char)line[0])) {
+                if (s_sms_cb) {
+                    s_sms_cb(line, -1);
+                }
+                continue;
             }
-        } else {
-            handle_urc(line);
         }
+        handle_urc(line);
     }
 }
 
@@ -661,6 +671,17 @@ static void wait_sms_done(uint32_t timeout_ms)
         ll = 0;
         if (!line[0]) {
             continue;
+        }
+        if (s_expect_cmt) {
+            s_expect_cmt = false;
+            /* Deliver the stored PDU instead of dropping it, and never eat a
+             * non-hex line (that would leave the flag set across the wait). */
+            if (isxdigit((unsigned char)line[0])) {
+                if (s_sms_cb) {
+                    s_sms_cb(line, -1);
+                }
+                continue;
+            }
         }
         /* SIMCom normally prefixes this with +QIND, so match the suffix. */
         if (strstr(line, "SMS DONE")) {
