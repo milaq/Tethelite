@@ -73,7 +73,10 @@ HTTPS is enabled by default. If no certificate is stored, the firmware generates
 a self-signed EC P-256 certificate for the device hostname, `smsgateway.local`
 and the current IP address once the network is up. HTTP on port 80 always stays
 available; redirecting HTTP to HTTPS is an opt-in setting. Custom certificates
-and keys can be uploaded in PEM form.
+and keys can be uploaded in PEM form. The HTTPS listener accepts TLS 1.2 and
+1.3 by default; **Require TLS 1.3** under Settings restricts it to TLS 1.3,
+rejecting clients that only support 1.2. Outgoing SMTP is unaffected and keeps
+TLS 1.2 support.
 
 ## Web UI
 

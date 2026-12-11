@@ -65,6 +65,7 @@ void config_defaults(app_config_t *c, const char *hostname)
     c->https.enabled = DEFAULT_HTTPS_ENABLED;
     c->https.redirect_http = DEFAULT_HTTPS_REDIRECT;
     c->https.apikey_over_http = DEFAULT_APIKEY_OVER_HTTP;
+    c->https.require_tls13 = false;
 
     c->delete_after_forward = false;
     c->forward_retry_enabled = FWD_RETRY_DEFAULT_ENABLED;
@@ -198,6 +199,7 @@ void config_to_json(const app_config_t *c, cJSON *root, bool redact)
     cJSON_AddBoolToObject(https, "enabled", c->https.enabled);
     cJSON_AddBoolToObject(https, "redirect", c->https.redirect_http);
     cJSON_AddBoolToObject(https, "apikeyOverHttp", c->https.apikey_over_http);
+    cJSON_AddBoolToObject(https, "requireTls13", c->https.require_tls13);
 
     cJSON *fw = cJSON_AddObjectToObject(root, "forwarding");
     cJSON_AddBoolToObject(fw, "deleteAfter", c->delete_after_forward);
@@ -448,6 +450,7 @@ bool config_from_json(app_config_t *c, const cJSON *root, char *err, size_t errl
         json_bool_if(https, "enabled", &c->https.enabled);
         json_bool_if(https, "redirect", &c->https.redirect_http);
         json_bool_if(https, "apikeyOverHttp", &c->https.apikey_over_http);
+        json_bool_if(https, "requireTls13", &c->https.require_tls13);
         /* redirect_http is a stored preference and may be true while HTTPS is
          * disabled.  The server only honours it when HTTPS is enabled and the
          * TLS listener is actually running. */

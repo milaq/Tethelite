@@ -1746,6 +1746,7 @@ static void https_apply(void)
 
     store_lock();
     bool enabled = store_config()->https.enabled;
+    bool tls13_only = store_config()->https.require_tls13;
     store_unlock();
 
     if (!enabled || !certs_loaded()) {
@@ -1761,6 +1762,10 @@ static void https_apply(void)
     }
 
     httpd_ssl_config_t sc = HTTPD_SSL_CONFIG_DEFAULT();
+    if (tls13_only) {
+        /* Restrict this listener only; the SMTP client keeps TLS 1.2 support. */
+        sc.tls_version = ESP_TLS_VER_TLS_1_3;
+    }
     sc.servercert = (const unsigned char *)s_tls_cert;
     sc.servercert_len = strlen(s_tls_cert) + 1;
     sc.prvtkey_pem = (const unsigned char *)s_tls_key;

@@ -478,6 +478,12 @@ pre{
         <div class="field"><label class="check"><input type="checkbox" id="httpsApiHttp"> Allow API keys over plain HTTP</label></div>
         <div class="field"><label class="check"><input type="checkbox" id="httpsEnabled"> Enable HTTPS</label></div>
         <div id="httpsFields">
+          <div class="field">
+            <label class="check"><input type="checkbox" id="httpsTls13Only"> Require TLS 1.3</label>
+            <div class="muted" style="font-size:12px;margin-top:6px;margin-left:23px">
+              Clients that only support TLS 1.2 cannot connect with this enabled. Very old browsers may fail.
+            </div>
+          </div>
           <div class="field"><label class="check"><input type="checkbox" id="httpsRedirect"> Redirect HTTP to HTTPS</label></div>
           <div id="certStatus" class="kv" style="margin-bottom:14px"></div>
           <div class="toolbar">
@@ -1269,6 +1275,7 @@ async function loadConfig(){
   setVal("smtpEhloMode", c.smtp.ehloMode); setVal("smtpEhlo", c.smtp.ehlo);
   setVal("smtpCaMode", c.smtp.caMode); setVal("smtpCaPem", c.smtp.caPem);
   setChk("httpsEnabled", c.https.enabled); setChk("httpsRedirect", c.https.redirect);
+  setChk("httpsTls13Only", c.https.requireTls13);
   setChk("httpsApiHttp", c.https.apikeyOverHttp);
   setChk("fwDeleteAfter", c.forwarding.deleteAfter);
   setChk("fwRetryEnabled", c.forwarding.retryEnabled);
@@ -1387,6 +1394,7 @@ function collectConfig(){
   c.smtp.ehlo = $("smtpEhlo").value.trim(); c.smtp.caMode = $("smtpCaMode").value;
   c.smtp.caPem = $("smtpCaPem").value;
   c.https.enabled = $("httpsEnabled").checked; c.https.redirect = $("httpsRedirect").checked;
+  c.https.requireTls13 = $("httpsTls13Only").checked;
   c.https.apikeyOverHttp = $("httpsApiHttp").checked;
   collectForwarding(c);
   applySecrets(c);

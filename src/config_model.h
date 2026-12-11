@@ -62,6 +62,7 @@ typedef struct {
     bool enabled;
     bool redirect_http;
     bool apikey_over_http;
+    bool require_tls13;                 /* HTTPS listener accepts TLS 1.3 only */
 } https_config_t;
 
 typedef struct {
