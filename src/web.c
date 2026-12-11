@@ -1731,6 +1731,48 @@ static esp_err_t register_handlers(httpd_handle_t h)
     return ESP_OK;
 }
 
+/* mbedTLS has no build option for individual suites, and the TLS 1.3 server
+ * takes the first client-offered suite it accepts, so trim the compiled-in
+ * list here.  The AES-CCM_8 suites (8-byte authentication tag instead of 16)
+ * are never offered, in either TLS version.  0x1304 has a full 16-byte tag
+ * and stays.  Re-check this list if the PlatformIO platform is bumped. */
+static bool suite_dropped(int id)
+{
+    switch (id) {
+    case 0x1305: /* TLS_AES_128_CCM_8_SHA256  (TLS 1.3) */
+    case 0xC0AE: /* ECDHE_ECDSA_AES_128_CCM_8 (TLS 1.2) */
+    case 0xC0AF: /* ECDHE_ECDSA_AES_256_CCM_8 (TLS 1.2) */
+        return true;
+    default:
+        return false;
+    }
+}
+
+/* Filtered copy of the list mbedTLS would use by default.  Built once, under
+ * s_srv_lock, on the first HTTPS start. */
+static const int *https_ciphersuites(void)
+{
+    static int list[64];
+    static bool built;
+
+    if (!built) {
+        built = true;
+        const int *all = esp_tls_get_ciphersuites_list();
+        size_t n = 0;
+
+        for (size_t i = 0; all[i] && n + 1 < ARRAY_SIZE(list); i++) {
+            if (suite_dropped(all[i])) {
+                continue;
+            }
+            list[n++] = all[i];
+        }
+        list[n] = 0;
+    }
+
+    /* An empty list would fail every handshake; keep the default instead. */
+    return list[0] ? list : NULL;
+}
+
 static void https_apply(void)
 {
     xSemaphoreTake(s_srv_lock, portMAX_DELAY);
@@ -1766,6 +1808,7 @@ static void https_apply(void)
         /* Restrict this listener only; the SMTP client keeps TLS 1.2 support. */
         sc.tls_version = ESP_TLS_VER_TLS_1_3;
     }
+    sc.ciphersuites_list = https_ciphersuites();
     sc.servercert = (const unsigned char *)s_tls_cert;
     sc.servercert_len = strlen(s_tls_cert) + 1;
     sc.prvtkey_pem = (const unsigned char *)s_tls_key;
