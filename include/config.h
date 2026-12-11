@@ -9,7 +9,7 @@
 
 #define FW_NAME       "tethelite-smsgateway"
 #define FW_PRODUCT    "Tethelite SMS Gateway"
-#define FW_VERSION    "1.0.0"
+#define FW_VERSION    "1.0.1"
 
 /* ----------------------------- W5500 Ethernet ---------------------------- */
 /* T-ETH-Elite uses SPI3: SCLK 48, MISO 47, MOSI 21, CS 45, INT 14. */
