@@ -39,9 +39,13 @@ GPIO 38 is driven directly (no PWM). The pattern reflects overall health:
 
 | State | Pattern | Cycle |
 | --- | --- | --- |
-| Network, modem and SIM ready | 3.9 s on, 0.1 s off | 4.0 s |
-| Network up, but modem or SIM not ready | 0.5 s on, 0.5 s off | 1.0 s |
+| Network, modem, SIM and registration ready | 3.9 s on, 0.1 s off | 4.0 s |
+| Network up, but modem, SIM or registration not ready | 0.5 s on, 0.5 s off | 1.0 s |
 | No network | 0.1 s on, 0.1 s off | 0.2 s |
+
+Registration means `+CREG` reporting home (`1`) or roaming (`5`); the status
+is refreshed with `AT+CREG?` once a minute, so the LED can lag a lost network
+by up to that long.
 
 ## Building
 

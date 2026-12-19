@@ -237,6 +237,15 @@ bool modem_sim_ready(void)
     return ready;
 }
 
+bool modem_registered(void)
+{
+    info_lock();
+    /* 1 = registered on the home network, 5 = registered while roaming. */
+    bool registered = (s_reg == 1 || s_reg == 5);
+    info_unlock();
+    return registered;
+}
+
 const char *modem_smsc(void)
 {
     return s_smsc;
@@ -298,6 +307,7 @@ static int parse_int_after(const char *line, const char *prefix)
 }
 
 static int parse_reg_status(const char *line);
+static bool apply_registration(int stat);
 static void sim_recover_arm(void);
 
 static void set_sim_state(bool ready)
@@ -432,19 +442,18 @@ static void handle_urc(const char *line)
         int stat = parse_reg_status(line);
         if (stat >= 0) {
             bool wake = false;
-            info_lock();
-            int prev = s_reg;
-            s_reg = stat;
-            bool was_registered = prev == 1 || prev == 5;
-            bool now_registered = stat == 1 || stat == 5;
-            if (now_registered && !was_registered && s_own_number[0] == '\0') {
-                /* Registration just came up and the own number is still
-                 * missing: retry AT+CNUM now instead of waiting for the
-                 * slow retry slot. */
-                s_own_next_ms = 0;
-                wake = true;
+            /* A registration change can make the own number readable. */
+            if (apply_registration(stat)) {
+                info_lock();
+                if ((s_reg == 1 || s_reg == 5) && s_own_number[0] == '\0') {
+                    /* Registration just came up and the own number is still
+                     * missing: retry AT+CNUM now instead of waiting for the
+                     * slow retry slot. */
+                    s_own_next_ms = 0;
+                    wake = true;
+                }
+                info_unlock();
             }
-            info_unlock();
             if (wake) {
                 s_info_next_ms = util_now_ms();
             }
@@ -745,6 +754,24 @@ static int parse_reg_status(const char *line)
     return atoi(p);
 }
 
+/* Store a new registration status and log home/roaming transitions.  Returns
+ * true when the registered/unregistered state changed, so a mere 1<->5 move
+ * does not count as an event. */
+static bool apply_registration(int stat)
+{
+    info_lock();
+    int prev = s_reg;
+    s_reg = stat;
+    info_unlock();
+
+    bool was_registered = prev == 1 || prev == 5;
+    bool now_registered = stat == 1 || stat == 5;
+    if (was_registered != now_registered) {
+        ALOGI(TAG, "registration %s (stat %d)", now_registered ? "up" : "down", stat);
+    }
+    return was_registered != now_registered;
+}
+
 static void update_registration_from(const char *resp)
 {
     const char *p = strstr(resp, "+CREG:");
@@ -755,9 +782,7 @@ static void update_registration_from(const char *resp)
     if (stat < 0) {
         return;
     }
-    info_lock();
-    s_reg = stat;
-    info_unlock();
+    apply_registration(stat);
 }
 
 /* ---------------------------- radio information --------------------------- */

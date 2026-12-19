@@ -55,7 +55,8 @@ static void status_led_task(void *arg)
         bool net = net_active_path() != NET_PATH_NONE;
         bool healthy = net &&
                        modem_state() == MODEM_READY &&
-                       modem_sim_ready();
+                       modem_sim_ready() &&
+                       modem_registered();
         if (healthy) {
             /* All good: steady on with a short heartbeat blink. */
             gpio_set_level(STATUS_LED_GPIO, 1);
@@ -63,7 +64,8 @@ static void status_led_task(void *arg)
             gpio_set_level(STATUS_LED_GPIO, 0);
             vTaskDelay(pdMS_TO_TICKS(100));
         } else if (net) {
-            /* Network up but modem or SIM not ready: 1 Hz error blink. */
+            /* Network up but modem, SIM or registration not ready: 1 Hz
+             * error blink. */
             gpio_set_level(STATUS_LED_GPIO, 1);
             vTaskDelay(pdMS_TO_TICKS(500));
             gpio_set_level(STATUS_LED_GPIO, 0);

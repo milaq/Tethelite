@@ -22,6 +22,7 @@ void modem_set_sms_cb(modem_sms_cb_t cb);
 
 bool modem_ready(void);
 bool modem_sim_ready(void);
+bool modem_registered(void);
 modem_state_t modem_state(void);
 const char *modem_state_str(void);
 
