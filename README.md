@@ -13,6 +13,10 @@ The firmware is pure ESP-IDF (no Arduino) and stores all configuration,
 accounts, API keys, certificates and received messages in NVS without any
 filesystem.
 
+![T-ETH ELite](assets/t-eth-elite.jpg)
+![T-ETH LTE Shield](assets/t-eth-lte.jpg)
+![SIMCom A7670E](assets/SIMComA7670E.png)
+
 ## Hardware
 
 The pins below are internal interconnects between the ESP32-S3, the W5500 on
@@ -46,6 +50,12 @@ GPIO 38 is driven directly (no PWM). The pattern reflects overall health:
 Registration means `+CREG` reporting home (`1`) or roaming (`5`); the status
 is refreshed with `AT+CREG?` once a minute, so the LED can lag a lost network
 by up to that long.
+
+### Case
+
+You can find a 3d-printable case in the subfolder `case`.
+
+![3D printed case](assets/3dcase.png)
 
 ## Building
 
