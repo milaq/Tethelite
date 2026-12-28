@@ -13,9 +13,11 @@ The firmware is pure ESP-IDF (no Arduino) and stores all configuration,
 accounts, API keys, certificates and received messages in NVS without any
 filesystem.
 
-![T-ETH ELite](assets/t-eth-elite.jpg)
-![T-ETH LTE Shield](assets/t-eth-lte.jpg)
-![SIMCom A7670E](assets/SIMComA7670E.png)
+<p align="center">
+  <img src="assets/t-eth-elite.jpg" alt="T-ETH ELite" width="32%" />
+  <img src="assets/t-eth-lte.jpg" alt="T-ETH LTE Shield" width="32%" />
+  <img src="assets/SIMComA7670E.png" alt="SIMCom A7670E" width="32%" />
+</p>
 
 ## Hardware
 
@@ -53,9 +55,9 @@ by up to that long.
 
 ### Case
 
-You can find a 3d-printable case in the subfolder `case`.
+You can find a 3D-printable case in the subfolder `case`.
 
-![3D printed case](assets/3dcase.png)
+<img src="assets/3dcase.png" alt="3D printed case" width="50%" />
 
 ## Building
 
@@ -269,3 +271,8 @@ Client guidance:
   mode.
 * All modem traffic is serialized through one modem task, so HTTP requests never
   race each other on the UART.
+
+## Usage of AI
+
+This project was built with assistance from the following AI code generation tools:
+- DeepSeek-V4.1-Flash-1017
